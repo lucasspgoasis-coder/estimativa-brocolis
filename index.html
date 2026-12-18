@@ -1,0 +1,741 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerador de Relatório Semanal de Colheita</title>
+
+<style>
+:root {
+  --green:#14532d;
+  --green2:#166534;
+  --pale:#e8f3e5;
+  --line:#cbd5c0;
+  --ink:#17251b;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  background:#f3f6f1;
+  color:var(--ink);
+  font:15px Arial,sans-serif;
+}
+
+.wrap {
+  max-width:1050px;
+  margin:28px auto;
+  padding:0 16px;
+}
+
+.top {
+  background:linear-gradient(120deg,#0b3b20,#1d6b36);
+  color:white;
+  padding:24px;
+  border-radius:16px;
+}
+
+h1 { margin:0 0 8px; font-size:25px; }
+.top p { margin:0; color:#e3f2e5; }
+
+.panel {
+  background:white;
+  border:1px solid #dce5d8;
+  border-radius:14px;
+  padding:20px;
+  margin-top:16px;
+  box-shadow:0 4px 14px #183b1a0b;
+}
+
+h2 {
+  font-size:18px;
+  color:var(--green);
+  margin:0 0 14px;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+
+label {
+  display:block;
+  font-weight:700;
+  font-size:13px;
+  margin-bottom:6px;
+}
+
+input,select,textarea {
+  width:100%;
+  padding:10px;
+  border:1px solid #cbd5c0;
+  border-radius:8px;
+  font:inherit;
+  background:#fff;
+  color:#17251b;
+}
+
+textarea { min-height:74px; resize:vertical; }
+
+table {
+  width:100%;
+  border-collapse:collapse;
+  margin-top:8px;
+}
+
+th {
+  background:#e5f1e1;
+  color:#164b2a;
+  text-align:left;
+}
+
+th,td {
+  padding:8px;
+  border:1px solid #d6dfd2;
+  font-size:13px;
+}
+
+td input { min-width:75px; padding:7px; }
+
+.actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:16px;
+}
+
+button {
+  border:0;
+  border-radius:9px;
+  padding:12px 17px;
+  font-weight:700;
+  cursor:pointer;
+  background:var(--green);
+  color:white;
+}
+
+button.secondary {
+  background:#e5eee2;
+  color:#164b2a;
+  border:1px solid #cbdcc5;
+}
+
+button:hover { filter:brightness(.96); }
+
+.note {
+  font-size:12px;
+  color:#5b6a5d;
+  line-height:1.45;
+}
+
+#preview {
+  width:100%;
+  display:block;
+  border:1px solid #d9e2d5;
+  border-radius:10px;
+  background:white;
+  margin-top:12px;
+}
+
+.kpis {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:12px;
+}
+
+.kpi {
+  background:#edf5e9;
+  padding:10px 14px;
+  border-radius:9px;
+  color:#164b2a;
+  font-weight:700;
+}
+
+@media(max-width:700px) {
+  .grid { grid-template-columns:1fr 1fr; }
+  .panel { padding:14px; }
+  h1 { font-size:21px; }
+}
+
+@media(max-width:430px) {
+  .grid { grid-template-columns:1fr; }
+  .actions button { width:100%; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrap">
+
+<header class="top">
+  <h1>Gerador de Relatório de Provisão de Colheita</h1>
+  <p>Preencha a análise semanal, gere a imagem do relatório e baixe em PNG para enviar.</p>
+</header>
+
+<section class="panel">
+  <h2>1. Identificação e critério</h2>
+
+  <div class="grid">
+    <div>
+      <label for="culture">Cultura</label>
+      <input id="culture" value="Brócolis">
+    </div>
+
+    <div>
+      <label for="week">Semana / período</label>
+      <input id="week" value="Próxima semana">
+    </div>
+
+    <div>
+      <label for="headsBox">Cabeças por caixa</label>
+      <input id="headsBox" type="number" min="1" value="30">
+    </div>
+  </div>
+
+  <p class="note">
+    A média de cabeças por caixa é usada para converter a previsão diária em cabeças estimadas.
+  </p>
+</section>
+
+<section class="panel">
+  <h2>2. Levantamento dos blocos</h2>
+
+  <table id="blocksTable">
+    <thead>
+      <tr>
+        <th>Bloco</th>
+        <th>Total de mudas</th>
+        <th>Cabeças já colhidas</th>
+        <th>Situação / análise de campo</th>
+        <th></th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <tr>
+        <td><input value="13" aria-label="Bloco"></td>
+        <td><input type="number" min="0" value="12648"></td>
+        <td><input type="number" min="0" value="1150"></td>
+        <td><input value="Metade da produção; próximo do encerramento"></td>
+        <td><button class="secondary" onclick="removeRow(this)">×</button></td>
+      </tr>
+
+      <tr>
+        <td><input value="14" aria-label="Bloco"></td>
+        <td><input type="number" min="0" value="15768"></td>
+        <td><input type="number" min="0" value="2101"></td>
+        <td><input value="Metade da produção"></td>
+        <td><button class="secondary" onclick="removeRow(this)">×</button></td>
+      </tr>
+
+      <tr>
+        <td><input value="15" aria-label="Bloco"></td>
+        <td><input type="number" min="0" value="17600"></td>
+        <td><input type="number" min="0" value="352"></td>
+        <td><input value="Início da produção; poucas cabeças observadas"></td>
+        <td><button class="secondary" onclick="removeRow(this)">×</button></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="actions">
+    <button class="secondary" onclick="addRow()">+ Adicionar bloco</button>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>3. Provisão por dia de colheita</h2>
+
+  <div class="grid">
+    <div>
+      <label for="day1">Dia 1</label>
+      <input id="day1" value="Segunda-feira">
+    </div>
+
+    <div>
+      <label for="boxes1">Caixas previstas</label>
+      <input id="boxes1" type="number" min="0" value="40">
+    </div>
+
+    <div>
+      <label for="day2">Dia 2</label>
+      <input id="day2" value="Quarta-feira">
+    </div>
+
+    <div>
+      <label for="boxes2">Caixas previstas</label>
+      <input id="boxes2" type="number" min="0" value="35">
+    </div>
+
+    <div>
+      <label for="day3">Dia 3</label>
+      <input id="day3" value="Sexta-feira">
+    </div>
+
+    <div>
+      <label for="boxes3">Caixas previstas</label>
+      <input id="boxes3" type="number" min="0" value="30">
+    </div>
+  </div>
+
+  <div style="margin-top:14px">
+    <label for="analysis">Observação da análise de campo (opcional)</label>
+
+    <textarea id="analysis" placeholder="Descreva sua análise de campo...">Maior volume esperado na segunda-feira devido à pausa de colheita no fim de semana. Na sexta-feira, considera-se a redução do bloco 13, próximo do encerramento, e maior participação do bloco 15.</textarea>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>4. Gerar relatório em imagem</h2>
+
+  <p class="note">
+    Clique em Gerar prévia para atualizar os cálculos e a imagem.
+    Depois, baixe o PNG para encaminhar por WhatsApp ou e-mail.
+  </p>
+
+  <div class="actions">
+    <button onclick="generate()">Gerar prévia do relatório</button>
+    <button class="secondary" onclick="downloadPNG()">Baixar imagem PNG</button>
+  </div>
+
+  <div class="kpis" id="summary"></div>
+
+  <canvas id="preview" width="1200" height="1600"></canvas>
+</section>
+
+</div>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+const fmt = n => Number(n || 0).toLocaleString('pt-BR');
+
+function rows() {
+  return [...document.querySelectorAll('#blocksTable tbody tr')].map(tr => {
+    const i = tr.querySelectorAll('input');
+
+    return {
+      name: i[0].value || '-',
+      planted: +i[1].value || 0,
+      harvested: +i[2].value || 0,
+      status: i[3].value || '-'
+    };
+  });
+}
+
+function addRow() {
+  const tr = document.createElement('tr');
+
+  tr.innerHTML = `
+    <td><input value="" placeholder="Bloco"></td>
+    <td><input type="number" min="0" value="0"></td>
+    <td><input type="number" min="0" value="0"></td>
+    <td><input value="" placeholder="Situação da produção"></td>
+    <td>
+      <button class="secondary" onclick="removeRow(this)">×</button>
+    </td>
+  `;
+
+  $('blocksTable').querySelector('tbody').appendChild(tr);
+}
+
+function removeRow(btn) {
+  btn.closest('tr').remove();
+}
+
+function roundRect(ctx,x,y,w,h,r,fill,stroke) {
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+
+  if(fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  if(stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+}
+
+function wrapText(ctx,text,x,y,maxWidth,lineHeight,maxLines=3) {
+  const words = String(text).split(/\s+/);
+  let line = '';
+  let count = 0;
+
+  for(let n=0; n<words.length; n++) {
+    const test = line + words[n] + ' ';
+
+    if(ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line.trim(),x,y);
+      line = words[n] + ' ';
+      y += lineHeight;
+      count++;
+
+      if(count >= maxLines-1) break;
+    } else {
+      line = test;
+    }
+  }
+
+  if(line) ctx.fillText(line.trim(),x,y);
+}
+
+function generate() {
+
+  const blocks = rows();
+
+  const headsBox = Math.max(
+    1,
+    +$('headsBox').value || 30
+  );
+
+  const days = [1,2,3].map(i => ({
+    day: $('day'+i).value,
+    boxes: Math.max(0,+$('boxes'+i).value || 0)
+  }));
+
+  const totalPlanted = blocks.reduce(
+    (s,b) => s+b.planted,0
+  );
+
+  const totalHarvested = blocks.reduce(
+    (s,b) => s+b.harvested,0
+  );
+
+  const totalBoxes = days.reduce(
+    (s,d) => s+d.boxes,0
+  );
+
+  const totalHeads = totalBoxes * headsBox;
+
+  $('summary').innerHTML = `
+    <div class="kpi">Mudas: ${fmt(totalPlanted)}</div>
+    <div class="kpi">Cabeças colhidas: ${fmt(totalHarvested)}</div>
+    <div class="kpi">Previsão: ${fmt(totalBoxes)} caixas</div>
+    <div class="kpi">Equivalente: ${fmt(totalHeads)} cabeças</div>
+  `;
+
+  drawReport(blocks,days,{
+    totalPlanted,
+    totalHarvested,
+    totalBoxes,
+    totalHeads,
+    headsBox
+  });
+}
+
+function drawReport(blocks,days,t) {
+
+  const c = $('preview');
+  const ctx = c.getContext('2d');
+  const W = c.width;
+
+  ctx.clearRect(0,0,c.width,c.height);
+
+  ctx.fillStyle = '#fbfcfa';
+  ctx.fillRect(0,0,W,c.height);
+
+  let y = 0;
+
+  const green = '#14532d';
+  const dark = '#0b3b20';
+  const pale = '#e7f2e2';
+  const ink = '#17251b';
+  const muted = '#506052';
+
+  ctx.fillStyle = dark;
+  ctx.fillRect(0,0,W,190);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 43px Arial';
+  ctx.fillText('RELATÓRIO DE PROVISÃO',55,72);
+  ctx.fillText('DE COLHEITA',55,122);
+
+  ctx.font = '26px Arial';
+  ctx.fillText(
+    `${$('week').value} — ${$('culture').value}`,
+    57,165
+  );
+
+  y = 225;
+
+  roundRect(ctx,40,y,W-80,105,18,pale);
+
+  ctx.fillStyle = green;
+  ctx.font = 'bold 22px Arial';
+  ctx.fillText('CRITÉRIO',65,y+38);
+
+  ctx.fillStyle = ink;
+  ctx.font = '20px Arial';
+  ctx.fillText(
+    'Avaliação visual de campo e histórico de colheita por bloco.',
+    65,y+72
+  );
+
+  y += 145;
+
+  function section(title) {
+    roundRect(ctx,40,y,W-80,52,12,green);
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 25px Arial';
+    ctx.fillText(title,62,y+35);
+
+    y += 68;
+  }
+
+  section('1. LEVANTAMENTO ATUAL DOS BLOCOS');
+
+  const cols = [100,300,300,420];
+  const x0 = 40;
+  const rowH = 58;
+
+  let x = x0;
+
+  const headers = [
+    'Bloco',
+    'Total de mudas',
+    'Cabeças colhidas',
+    'Situação da produção'
+  ];
+
+  ctx.font = 'bold 17px Arial';
+
+  headers.forEach((h,i) => {
+    ctx.fillStyle = '#dcebd6';
+    ctx.fillRect(x,y,cols[i],48);
+
+    ctx.strokeStyle = '#b8cbb2';
+    ctx.strokeRect(x,y,cols[i],48);
+
+    ctx.fillStyle = green;
+    ctx.fillText(h,x+10,y+30);
+
+    x += cols[i];
+  });
+
+  y += 48;
+  ctx.font = '17px Arial';
+
+  blocks.forEach((b,idx) => {
+    x = x0;
+
+    const vals = [
+      b.name,
+      fmt(b.planted),
+      fmt(b.harvested),
+      b.status
+    ];
+
+    vals.forEach((v,i) => {
+      ctx.fillStyle = idx%2 ? '#f1f5ef' : '#fff';
+
+      ctx.fillRect(x,y,cols[i],rowH);
+
+      ctx.strokeStyle = '#cbd5c0';
+      ctx.strokeRect(x,y,cols[i],rowH);
+
+      ctx.fillStyle = ink;
+
+      if(i === 3) {
+        ctx.font = '15px Arial';
+
+        wrapText(
+          ctx,v,x+9,y+23,
+          cols[i]-18,18,2
+        );
+
+        ctx.font = '17px Arial';
+      } else {
+        ctx.fillText(v,x+12,y+35);
+      }
+
+      x += cols[i];
+    });
+
+    y += rowH;
+  });
+
+  x = x0;
+
+  [
+    'TOTAL',
+    fmt(t.totalPlanted),
+    fmt(t.totalHarvested),
+    '—'
+  ].forEach((v,i) => {
+
+    ctx.fillStyle = '#d9edcf';
+    ctx.fillRect(x,y,cols[i],48);
+
+    ctx.strokeStyle = '#b8cbb2';
+    ctx.strokeRect(x,y,cols[i],48);
+
+    ctx.fillStyle = green;
+    ctx.font = 'bold 18px Arial';
+    ctx.fillText(v,x+10,y+30);
+
+    x += cols[i];
+  });
+
+  y += 82;
+
+  section('2. PROVISÃO ESTIMADA PARA A PRÓXIMA SEMANA');
+
+  const boxW = (W-80)/3;
+
+  days.forEach((d,i) => {
+
+    const x = 40+i*boxW;
+
+    roundRect(
+      ctx,x,y,boxW-4,142,12,
+      '#eef5eb','#cbdcc5'
+    );
+
+    ctx.fillStyle = green;
+    ctx.font = 'bold 21px Arial';
+    ctx.textAlign = 'center';
+
+    ctx.fillText(
+      d.day,
+      x+(boxW-4)/2,
+      y+35
+    );
+
+    ctx.font = 'bold 58px Arial';
+
+    ctx.fillText(
+      fmt(d.boxes),
+      x+(boxW-4)/2,
+      y+100
+    );
+
+    ctx.font = 'bold 20px Arial';
+
+    ctx.fillText(
+      'caixas',
+      x+(boxW-4)/2,
+      y+128
+    );
+  });
+
+  ctx.textAlign = 'left';
+  y += 158;
+
+  roundRect(ctx,40,y,W-80,65,12,dark);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 30px Arial';
+  ctx.textAlign = 'center';
+
+  ctx.fillText(
+    `TOTAL PREVISTO: ${fmt(t.totalBoxes)} CAIXAS`,
+    W/2,y+43
+  );
+
+  ctx.textAlign = 'left';
+  y += 100;
+
+  section('3. MEMÓRIA DE CÁLCULO');
+
+  ctx.fillStyle = ink;
+  ctx.font = '20px Arial';
+
+  ctx.fillText(
+    `Média considerada: ${fmt(t.headsBox)} cabeças por caixa.`,
+    58,y+5
+  );
+
+  y += 42;
+
+  days.forEach(d => {
+
+    ctx.fillStyle = green;
+    ctx.beginPath();
+    ctx.arc(68,y-7,6,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = ink;
+    ctx.font = '19px Arial';
+
+    ctx.fillText(
+      `${d.day}: ${fmt(d.boxes)} caixas × ${fmt(t.headsBox)} = ${fmt(d.boxes*t.headsBox)} cabeças`,
+      88,y
+    );
+
+    y += 34;
+  });
+
+  y += 10;
+
+  roundRect(ctx,40,y,W-80,62,14,pale);
+
+  ctx.fillStyle = green;
+  ctx.font = 'bold 23px Arial';
+  ctx.textAlign = 'center';
+
+  ctx.fillText(
+    `TOTAL ESTIMADO: ${fmt(t.totalHeads)} CABEÇAS — ${fmt(t.totalBoxes)} CAIXAS`,
+    W/2,y+39
+  );
+
+  ctx.textAlign = 'left';
+  y += 90;
+
+  const obs = $('analysis').value.trim();
+
+  if(obs) {
+
+    section('OBSERVAÇÃO DA ANÁLISE DE CAMPO');
+
+    ctx.fillStyle = ink;
+    ctx.font = '18px Arial';
+
+    wrapText(
+      ctx,obs,58,y,W-116,27,4
+    );
+
+    y += 115;
+  }
+
+  ctx.fillStyle = muted;
+  ctx.font = '14px Arial';
+
+  ctx.fillText(
+    'Provisão estimada para planejamento; sujeita a ajustes conforme a evolução da colheita.',
+    55,Math.min(y+10,c.height-25)
+  );
+
+  c.dataset.ready = '1';
+}
+
+function downloadPNG() {
+
+  if($('preview').dataset.ready !== '1') {
+    generate();
+  }
+
+  const a = document.createElement('a');
+
+  a.download = 'relatorio_provisao_colheita.png';
+
+  a.href = $('preview').toDataURL('image/png');
+
+  a.click();
+}
+
+generate();
+
+</script>
+</body>
+</html>
+
